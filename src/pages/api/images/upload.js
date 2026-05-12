@@ -18,13 +18,17 @@ export default async function handler(req, res) {
     try {
       const filePath = file.filepath || file.path;
       const binData = fs.readFileSync(filePath);
+
+      // ✅ Fix: forcer le cast en Buffer pour que mysql2 traite les données comme binaires
+      const buffer = Buffer.from(binData);
+
       const name = file.originalFilename || file.name;
       const type = (file.mimetype || file.type || '').replace('image/', '');
       const size = file.size;
 
       await query(
         'INSERT INTO images (name, type, size, bin_img) VALUES (?, ?, ?, ?)',
-        [name, type, size, binData]
+        [name, type, size, buffer]
       );
 
       return res.json({ success: true });

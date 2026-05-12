@@ -32,15 +32,15 @@ export default function Layout({ children, user }) {
                 <polygon points="10,2 18,7 18,13 10,18 2,13 2,7" />
               </svg>
             </div>
-            <span className="logo-text">MASTER<span>RSI</span></span>
+            <span className="logo-text">SCOLAGILE<span>FST</span></span>
           </div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--gray)', letterSpacing: '2px' }}>
-            LANGAGE DU WEB — 2025/2026
+            PLATEFORME POUR LES ETUDIENTS — 2025/2026
           </div>
         </header>
         <main className="main-content">{children}</main>
         <footer className="site-footer">
-          <span>MASTER RSI</span> — Université Hassan 1er — Faculté des Sciences et Techniques Settat — <span>2025/2026</span>
+          <span>SCOLAGILE FST SETTAT</span> — Université Hassan 1er — Faculté des Sciences et Techniques Settat — <span>2025/2026</span>
         </footer>
       </div>
     );
@@ -55,7 +55,7 @@ export default function Layout({ children, user }) {
               <polygon points="10,2 18,7 18,13 10,18 2,13 2,7" />
             </svg>
           </div>
-          <span className="logo-text">MASTER<span>RSI</span></span>
+          <span className="logo-text">SCOLAGILE<span>FST</span></span>
         </div>
         <div className="header-user">
           <span>▸ {user.nom || user.login}</span>
@@ -85,7 +85,7 @@ export default function Layout({ children, user }) {
         </div>
       </main>
       <footer className="site-footer">
-        <span>MASTER RSI</span> — Université Hassan 1er — Faculté des Sciences et Techniques Settat — <span>2025/2026</span>
+        <span>SCOLAGILE FST</span> — Université Hassan 1er — Faculté des Sciences et Techniques Settat — <span>2025/2026</span>
       </footer>
     </div>
   );

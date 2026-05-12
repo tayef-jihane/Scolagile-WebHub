@@ -18,15 +18,15 @@ CREATE TABLE IF NOT EXISTS etudiants (
   UNIQUE KEY login (login)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Table images
+-- Table images (corrigée)
 CREATE TABLE IF NOT EXISTS images (
   id INT(11) NOT NULL AUTO_INCREMENT,
   name VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
-  type VARCHAR(6) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
-  size INT(4) NOT NULL,
-  bin_img LONGBLOB NOT NULL,
+  type VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  size INT(255) NOT NULL,
+  bin_img LONGBLOB NOT NULL, 
   PRIMARY KEY (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB; 
 
 -- Données de test (mot de passe: "password123")
 -- Remplacez le hash si nécessaire

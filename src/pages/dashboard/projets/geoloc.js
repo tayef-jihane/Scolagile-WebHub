@@ -1,89 +1,142 @@
 import { useState, useEffect } from 'react';
-import { getSession } from '../../api/auth';
+import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
-export default function GeolocPage({ user }) {
-  const [location, setLocation] = useState(null);
+export default function GeolocPage() {
+  const { user, updateUser } = useAuth();
   const [etudiants, setEtudiants] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const [myPos, setMyPos] = useState(null);
 
+  // Charger les géolocalisations des étudiants
   useEffect(() => {
-    fetch('/api/etudiants/list')
-      .then(r => r.json())
-      .then(data => setEtudiants((data.etudiants || []).filter(e => e.latitude && e.longitude)));
+    fetchGeolocations();
   }, []);
 
-  const getLocation = () => {
+  const fetchGeolocations = async () => {
     setLoading(true);
-    setError('');
-    if (!navigator.geolocation) {
-      setError('La géolocalisation n\'est pas supportée par votre navigateur.');
+    try {
+      const res = await api.get('/etudiants/geolocations');
+      setEtudiants(res.data.data);
+    } catch (error) {
+      console.error('Erreur de chargement des géolocalisations:', error);
+      setErr('Erreur de chargement des géolocalisations.');
+    } finally {
       setLoading(false);
+    }
+  };
+
+  // Détecter la position de l'utilisateur
+  const detectLocation = () => {
+    if (!navigator.geolocation) {
+      setErr('La géolocalisation n\'est pas supportée par votre navigateur.');
       return;
     }
+    setLoading(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setMyPos({
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+        });
+        setMsg(`Position détectée : ${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`);
         setLoading(false);
       },
-      () => {
-        setError('Impossible d\'obtenir votre position. Activez la géolocalisation.');
+      (error) => {
+        setErr('Impossible de détecter votre position. ' + error.message);
         setLoading(false);
       }
     );
   };
 
+  // Enregistrer la position en base de données
   const saveLocation = async () => {
-    if (!location) return;
-    const res = await fetch('/api/etudiants/update-location', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: user?.id, lat: location.lat, lng: location.lng }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      setSaved(true);
-      setEtudiants(prev => {
-        const filtered = prev.filter(e => e.id !== user?.id);
-        return [...filtered, { ...user, latitude: location.lat, longitude: location.lng }];
+    if (!myPos) {
+      setErr('Détectez d\'abord votre position.');
+      return;
+    }
+    setSaving(true);
+    setErr('');
+    try {
+      const res = await api.post('/etudiants/geoloc', {
+        latitude: myPos.latitude,
+        longitude: myPos.longitude,
       });
+      updateUser(res.data.data);
+      setMsg('Position enregistrée avec succès !');
+      fetchGeolocations();
+    } catch (error) {
+      console.error('Erreur lors de l\'enregistrement:', error);
+      setErr('Erreur lors de l\'enregistrement de la position.');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const mapSrc = etudiants.length > 0
-    ? `https://maps.google.com/maps?q=${etudiants[0].latitude},${etudiants[0].longitude}&z=8&output=embed`
-    : `https://maps.google.com/maps?q=Settat,Maroc&z=8&output=embed`;
+  // Construire l'URL Google Maps (sans clé API)
+  const buildMapUrl = () => {
+    if (etudiants.length === 0) {
+      // Centrer sur Settat, Maroc par défaut
+      return `https://www.google.com/maps?q=Settat,Maroc&z=8&output=embed`;
+    }
+    // Centrer sur le premier étudiant
+    const first = etudiants[0];
+    return `https://www.google.com/maps?q=${first.latitude},${first.longitude}&z=8&output=embed`;
+  };
 
   return (
     <div className="page-content">
-      <div className="page-title">Géo<span>localisation</span></div>
+      <div className="page-title">GÉO<span>LOCALISATION</span></div>
       <div className="page-subtitle">Projet 6 — Positions des étudiants sur Google Maps</div>
 
-      {error && <div className="alert alert-error">{error}</div>}
-      {saved && <div className="alert alert-success">Position enregistrée en base de données !</div>}
+      {msg && <div className="alert alert-success">{msg}</div>}
+      {err && <div className="alert alert-error">{err}</div>}
 
       <div className="card">
         <div className="card-title">Ma position</div>
+        <p style={{ color: 'var(--gray)', marginBottom: '1rem', fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>
+          Cliquez sur "Obtenir ma position" pour détecter votre position GPS, puis "Enregistrer en base de données" pour la sauvegarder.
+        </p>
+
+        {user?.latitude && user?.longitude && (
+          <div className="alert alert-info" style={{ marginBottom: '1rem' }}>
+            Position actuelle : {user.latitude.toFixed(6)}, {user.longitude.toFixed(6)}
+          </div>
+        )}
+
+        {myPos && (
+          <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
+            Nouvelle position : {myPos.latitude.toFixed(6)}, {myPos.longitude.toFixed(6)}
+          </div>
+        )}
+
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1.5rem' }}>
-          <button className="btn btn-primary" onClick={getLocation} disabled={loading}>
+          <button className="btn btn-primary" onClick={detectLocation} disabled={loading}>
             {loading ? <span className="loader"></span> : '📍 Obtenir ma position'}
           </button>
-          {location && !saved && (
-            <button className="btn btn-outline" onClick={saveLocation}>
-              Enregistrer en base de données
+          {myPos && (
+            <button className="btn btn-outline" onClick={saveLocation} disabled={saving}>
+              {saving ? <span className="loader"></span> : 'Enregistrer en base de données'}
             </button>
           )}
         </div>
-        {location && (
+
+        {myPos && (
           <div style={{ display: 'flex', gap: '2rem', marginBottom: '1rem' }}>
             <div>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--gray)', letterSpacing: '2px' }}>LATITUDE</span>
-              <div style={{ fontFamily: 'var(--font-mono)', color: 'var(--red)', fontSize: '1.1rem', marginTop: '0.25rem' }}>{location.lat.toFixed(6)}</div>
+              <div style={{ fontFamily: 'var(--font-mono)', color: 'var(--red)', fontSize: '1.1rem', marginTop: '0.25rem' }}>
+                {myPos.latitude.toFixed(6)}
+              </div>
             </div>
             <div>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--gray)', letterSpacing: '2px' }}>LONGITUDE</span>
-              <div style={{ fontFamily: 'var(--font-mono)', color: 'var(--red)', fontSize: '1.1rem', marginTop: '0.25rem' }}>{location.lng.toFixed(6)}</div>
+              <div style={{ fontFamily: 'var(--font-mono)', color: 'var(--red)', fontSize: '1.1rem', marginTop: '0.25rem' }}>
+                {myPos.longitude.toFixed(6)}
+              </div>
             </div>
           </div>
         )}
@@ -93,11 +146,12 @@ export default function GeolocPage({ user }) {
         <div className="card-title">Carte des étudiants</div>
         <div className="map-placeholder">
           <iframe
-            src={mapSrc}
+            src={buildMapUrl()}
             allowFullScreen
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
             title="Google Maps"
+            style={{ width: '100%', height: '400px', border: 'none', borderRadius: '0.5rem' }}
           />
         </div>
       </div>
@@ -107,26 +161,44 @@ export default function GeolocPage({ user }) {
           <div className="card-title">Positions enregistrées</div>
           <table className="data-table">
             <thead>
-              <tr><th>Étudiant</th><th>Latitude</th><th>Longitude</th></tr>
+              <tr>
+                <th>Étudiant</th>
+                <th>Latitude</th>
+                <th>Longitude</th>
+                <th>Voir sur Maps</th>
+              </tr>
             </thead>
             <tbody>
-              {etudiants.map(e => (
-                <tr key={e.id}>
+              {etudiants.map((e) => (
+                <tr key={e.id || e.login}>
                   <td>{e.nom}</td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>{parseFloat(e.latitude).toFixed(4)}</td>
-                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>{parseFloat(e.longitude).toFixed(4)}</td>
+                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>
+                    {parseFloat(e.latitude).toFixed(4)}
+                  </td>
+                  <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>
+                    {parseFloat(e.longitude).toFixed(4)}
+                  </td>
+                  <td>
+                    <a
+                      href={`https://www.google.com/maps?q=${e.latitude},${e.longitude}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn btn-outline"
+                      style={{ padding: '0.3rem 0.75rem', fontSize: '0.75rem' }}
+                    >
+                      Voir
+                    </a>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+
+      {!loading && etudiants.length === 0 && (
+        <div className="alert alert-info">Aucun étudiant n'a encore enregistré sa position.</div>
+      )}
     </div>
   );
-}
-
-export async function getServerSideProps({ req }) {
-  const session = getSession(req);
-  if (!session) return { redirect: { destination: '/', permanent: false } };
-  return { props: { user: session } };
 }

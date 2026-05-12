@@ -30,7 +30,7 @@ export default function RegisterPage() {
     <div className="auth-page">
       <div className="auth-box">
         <div className="auth-title">Inscription</div>
-        <div className="auth-subtitle">Créer un compte Master RSI</div>
+        <div className="auth-subtitle">Créer un compte </div>
 
         {error && <div className="alert alert-error">{error}</div>}
 

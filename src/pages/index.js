@@ -30,7 +30,7 @@ export default function LoginPage() {
     <div className="auth-page">
       <div className="auth-box">
         <div className="auth-title">Connexion</div>
-        <div className="auth-subtitle">Accès plateforme Master RSI</div>
+        <div className="auth-subtitle">Accès plateforme etudiant</div>
 
         {error && <div className="alert alert-error">{error}</div>}
 
