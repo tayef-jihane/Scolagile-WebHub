@@ -1,12 +1,17 @@
 import { query } from '../db';
 
 export default async function handler(req, res) {
+  if (req.method !== 'GET') {
+    return res.status(405).json({ error: 'Méthode non autorisée' });
+  }
+
   try {
-    const etudiants = await query(
-      'SELECT id, nom, login, note1, note2, moyenne, longitude, latitude FROM etudiants ORDER BY nom'
+    const students = await query(
+      'SELECT id, nom, login, latitude, longitude FROM etudiants WHERE latitude IS NOT NULL AND longitude IS NOT NULL'
     );
-    return res.json({ etudiants });
-  } catch (e) {
-    return res.json({ etudiants: [], error: e.message });
+    res.json({ data: students });
+  } catch (error) {
+    console.error('Erreur lors de la récupération des étudiants :', error);
+    res.status(500).json({ error: 'Erreur serveur' });
   }
 }

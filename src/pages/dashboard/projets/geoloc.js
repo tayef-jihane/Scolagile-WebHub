@@ -1,88 +1,106 @@
 import { useState, useEffect } from 'react';
-import api from '../services/api';
-import { useAuth } from '../context/AuthContext';
+import { getSession } from '../../api/auth'; // ✅ Fix bug 2 : bon chemin
 
-export default function GeolocPage() {
-  const { user, updateUser } = useAuth();
+export default function GeolocPage({ user: initialUser }) {
+  const [user, setUser] = useState(initialUser);
   const [etudiants, setEtudiants] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingMap, setLoadingMap] = useState(true);   // ✅ Fix bug 1 : état séparé pour le chargement de la liste
+  const [loadingDetect, setLoadingDetect] = useState(false); // ✅ état séparé pour la détection GPS
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [myPos, setMyPos] = useState(null);
 
-  // Charger les géolocalisations des étudiants
   useEffect(() => {
     fetchGeolocations();
   }, []);
 
   const fetchGeolocations = async () => {
-    setLoading(true);
+    setLoadingMap(true);
+    setErr('');
     try {
-      const res = await api.get('/etudiants/geolocations');
-      setEtudiants(res.data.data);
+      const res = await fetch('/api/etudiants/list');
+      if (!res.ok) throw new Error(`Erreur HTTP : ${res.status}`);
+      const data = await res.json();
+      setEtudiants(data.data || []);
+
+      if (user && data.data) {
+        const userWithPos = data.data.find(e => e.id === user.id);
+        if (userWithPos) {
+          setUser(prev => ({ ...prev, latitude: userWithPos.latitude, longitude: userWithPos.longitude }));
+        }
+      }
     } catch (error) {
       console.error('Erreur de chargement des géolocalisations:', error);
       setErr('Erreur de chargement des géolocalisations.');
     } finally {
-      setLoading(false);
+      setLoadingMap(false);
     }
   };
 
-  // Détecter la position de l'utilisateur
+
   const detectLocation = () => {
     if (!navigator.geolocation) {
-      setErr('La géolocalisation n\'est pas supportée par votre navigateur.');
+      setErr("La géolocalisation n'est pas supportée par votre navigateur.");
       return;
     }
-    setLoading(true);
+    setLoadingDetect(true);
+    setErr('');
+    setMsg('');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setMyPos({
+        const newPos = {
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
-        });
-        setMsg(`Position détectée : ${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`);
-        setLoading(false);
+        };
+        setMyPos(newPos);
+        setMsg(`Position détectée : ${newPos.latitude.toFixed(6)}, ${newPos.longitude.toFixed(6)}`);
+        setLoadingDetect(false);
       },
       (error) => {
         setErr('Impossible de détecter votre position. ' + error.message);
-        setLoading(false);
+        setLoadingDetect(false);
       }
     );
   };
 
-  // Enregistrer la position en base de données
   const saveLocation = async () => {
     if (!myPos) {
       setErr('Détectez d\'abord votre position.');
       return;
     }
+    if (!user) {
+      setErr('Vous devez être connecté pour enregistrer une position.');
+      return;
+    }
     setSaving(true);
     setErr('');
     try {
-      const res = await api.post('/etudiants/geoloc', {
-        latitude: myPos.latitude,
-        longitude: myPos.longitude,
+      const res = await fetch('/api/etudiants/update-location', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          latitude: myPos.latitude,
+          longitude: myPos.longitude,
+          userId: user.id,
+        }),
       });
-      updateUser(res.data.data);
+      if (!res.ok) throw new Error(`Erreur HTTP : ${res.status}`);
       setMsg('Position enregistrée avec succès !');
+      setUser(prev => ({ ...prev, latitude: myPos.latitude, longitude: myPos.longitude }));
       fetchGeolocations();
     } catch (error) {
-      console.error('Erreur lors de l\'enregistrement:', error);
-      setErr('Erreur lors de l\'enregistrement de la position.');
+      console.error("Erreur lors de l'enregistrement:", error);
+      setErr("Erreur lors de l'enregistrement de la position.");
     } finally {
       setSaving(false);
     }
   };
 
-  // Construire l'URL Google Maps (sans clé API)
   const buildMapUrl = () => {
     if (etudiants.length === 0) {
-      // Centrer sur Settat, Maroc par défaut
       return `https://www.google.com/maps?q=Settat,Maroc&z=8&output=embed`;
     }
-    // Centrer sur le premier étudiant
     const first = etudiants[0];
     return `https://www.google.com/maps?q=${first.latitude},${first.longitude}&z=8&output=embed`;
   };
@@ -98,26 +116,29 @@ export default function GeolocPage() {
       <div className="card">
         <div className="card-title">Ma position</div>
         <p style={{ color: 'var(--gray)', marginBottom: '1rem', fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>
-          Cliquez sur "Obtenir ma position" pour détecter votre position GPS, puis "Enregistrer en base de données" pour la sauvegarder.
+          {user
+            ? `Bonjour, ${user.nom || user.login} ! Cliquez sur "Obtenir ma position" pour détecter votre position GPS, puis "Enregistrer en base de données" pour la sauvegarder.`
+            : 'Vous devez être connecté pour utiliser cette fonctionnalité.'}
         </p>
 
         {user?.latitude && user?.longitude && (
           <div className="alert alert-info" style={{ marginBottom: '1rem' }}>
-            Position actuelle : {user.latitude.toFixed(6)}, {user.longitude.toFixed(6)}
+            Position actuelle enregistrée : {Number(user.latitude).toFixed(6)}, {Number(user.longitude).toFixed(6)}
           </div>
         )}
 
         {myPos && (
           <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
-            Nouvelle position : {myPos.latitude.toFixed(6)}, {myPos.longitude.toFixed(6)}
+            Nouvelle position détectée : {myPos.latitude.toFixed(6)}, {myPos.longitude.toFixed(6)}
           </div>
         )}
 
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1.5rem' }}>
-          <button className="btn btn-primary" onClick={detectLocation} disabled={loading}>
-            {loading ? <span className="loader"></span> : '📍 Obtenir ma position'}
+          {/* ✅ Fix bug 1 : disabled sur loadingDetect uniquement, pas sur loadingMap */}
+          <button className="btn btn-primary" onClick={detectLocation} disabled={loadingDetect || !user}>
+            {loadingDetect ? <span className="loader"></span> : '📍 Obtenir ma position'}
           </button>
-          {myPos && (
+          {myPos && user && (
             <button className="btn btn-outline" onClick={saveLocation} disabled={saving}>
               {saving ? <span className="loader"></span> : 'Enregistrer en base de données'}
             </button>
@@ -127,13 +148,17 @@ export default function GeolocPage() {
         {myPos && (
           <div style={{ display: 'flex', gap: '2rem', marginBottom: '1rem' }}>
             <div>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--gray)', letterSpacing: '2px' }}>LATITUDE</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--gray)', letterSpacing: '2px' }}>
+                LATITUDE
+              </span>
               <div style={{ fontFamily: 'var(--font-mono)', color: 'var(--red)', fontSize: '1.1rem', marginTop: '0.25rem' }}>
                 {myPos.latitude.toFixed(6)}
               </div>
             </div>
             <div>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--gray)', letterSpacing: '2px' }}>LONGITUDE</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--gray)', letterSpacing: '2px' }}>
+                LONGITUDE
+              </span>
               <div style={{ fontFamily: 'var(--font-mono)', color: 'var(--red)', fontSize: '1.1rem', marginTop: '0.25rem' }}>
                 {myPos.longitude.toFixed(6)}
               </div>
@@ -156,7 +181,9 @@ export default function GeolocPage() {
         </div>
       </div>
 
-      {etudiants.length > 0 && (
+      {loadingMap ? (
+        <div className="alert alert-info">Chargement des positions...</div>
+      ) : etudiants.length > 0 ? (
         <div className="card">
           <div className="card-title">Positions enregistrées</div>
           <table className="data-table">
@@ -171,12 +198,12 @@ export default function GeolocPage() {
             <tbody>
               {etudiants.map((e) => (
                 <tr key={e.id || e.login}>
-                  <td>{e.nom}</td>
+                  <td>{e.nom || e.login || 'Anonyme'}</td>
                   <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>
-                    {parseFloat(e.latitude).toFixed(4)}
+                    {parseFloat(e.latitude).toFixed(6)}
                   </td>
                   <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem' }}>
-                    {parseFloat(e.longitude).toFixed(4)}
+                    {parseFloat(e.longitude).toFixed(6)}
                   </td>
                   <td>
                     <a
@@ -194,11 +221,17 @@ export default function GeolocPage() {
             </tbody>
           </table>
         </div>
-      )}
-
-      {!loading && etudiants.length === 0 && (
+      ) : (
         <div className="alert alert-info">Aucun étudiant n'a encore enregistré sa position.</div>
       )}
     </div>
   );
+}
+
+export async function getServerSideProps(ctx) {
+  const user = getSession(ctx.req); // ✅ utilise maintenant lib/auth correctement
+  if (!user) {
+    return { redirect: { destination: '/', permanent: false } };
+  }
+  return { props: { user } };
 }

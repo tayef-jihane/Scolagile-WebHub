@@ -76,31 +76,38 @@ export default function ImagesPage() {
       </div>
 
       {showImages && (
-        <div className="card">
-          <div className="card-title">Images stockées en base de données</div>
-          {images.length === 0 ? (
-            <div className="alert alert-info">Aucune image enregistrée en base de données.</div>
-          ) : (
-            <div className="image-grid">
-              {images.map((img) => (
-                <div className="image-item" key={img.id}>
-                  <img
-                    src={`/api/images/${img.id}`}
-                    alt={img.name}
-                    onError={e => { e.target.style.display = 'none'; }}
-                  />
-                  <div className="image-item-info">
-                    <div className="image-item-name">{img.name}</div>
-                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.65rem', color: 'var(--red)', marginTop: '0.25rem' }}>
-                      {img.type} — {(img.size / 1024).toFixed(1)} Ko
-                    </div>
-                  </div>
-                </div>
-              ))}
+  <div className="card">
+    <div className="card-title">Images stockées en base de données</div>
+    {images.length === 0 ? (
+      <div className="alert alert-info">Aucune image enregistrée en base de données.</div>
+    ) : (
+      <div className="image-grid">
+        {images.map((img) => (
+          <div className="image-item" key={img.id}>
+            <img
+              src={`/api/images/${img.id}`}
+              alt={img.name}
+              style={{
+                width: '100%',
+                height: '180px',
+                objectFit: 'cover',
+                borderRadius: '8px',
+                display: 'block',
+              }}
+              onError={e => { e.target.style.display = 'none'; }}
+            />
+            <div className="image-item-info">
+              <div className="image-item-name">{img.name}</div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.65rem', color: 'var(--red)', marginTop: '0.25rem' }}>
+                {img.type} — {(img.size / 1024).toFixed(1)} Ko
+              </div>
             </div>
-          )}
-        </div>
-      )}
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+)}
     </div>
   );
 }
