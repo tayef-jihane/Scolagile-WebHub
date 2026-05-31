@@ -6,7 +6,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Méthode non autorisée' });
   }
 
-  // Vérifier la session côté serveur
+  
   const session = getSession(req);
   if (!session) {
     return res.status(401).json({ error: 'Non autorisé' });
@@ -18,13 +18,13 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Mettre à jour la position de l'utilisateur
+    
     await query(
       'UPDATE etudiants SET latitude = ?, longitude = ? WHERE id = ?',
-      [latitude, longitude, userId || session.id] // Utilise userId ou session.id
+      [latitude, longitude, userId || session.id] 
     );
 
-    // Récupérer les données mises à jour
+    
     const [updatedUser] = await query('SELECT * FROM etudiants WHERE id = ?', [userId || session.id]);
     res.json({ data: updatedUser[0] });
   } catch (error) {

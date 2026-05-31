@@ -19,7 +19,7 @@ export default async function handler(req, res) {
       const filePath = file.filepath || file.path;
       const binData = fs.readFileSync(filePath);
 
-      // ✅ Fix: forcer le cast en Buffer pour que mysql2 traite les données comme binaires
+      
       const buffer = Buffer.from(binData);
 
       const name = file.originalFilename || file.name;

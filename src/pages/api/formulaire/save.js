@@ -12,7 +12,7 @@ export default function handler(req, res) {
   }
 
   try {
-    // Read existing entries to check for duplicate CNE
+    
     let entries = [];
     if (fs.existsSync(FILE_PATH)) {
       const content = fs.readFileSync(FILE_PATH, 'utf8');
@@ -22,7 +22,6 @@ export default function handler(req, res) {
       });
     }
 
-    // Remove existing entry with same CNE (update)
     entries = entries.filter(e => e.cne !== cne);
     entries.push({ cne, nom, prenom, module1: module1 || '0', module2: module2 || '0', module3: module3 || '0' });
 

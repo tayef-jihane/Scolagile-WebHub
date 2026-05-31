@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     } else {
       await query('UPDATE etudiants SET note2 = ?, moyenne = (note1 + note2) / 2 WHERE id = ?', [note, userId]);
     }
-    // Recalculate average
+   
     await query('UPDATE etudiants SET moyenne = (note1 + note2) / 2 WHERE id = ?', [userId]);
     return res.json({ success: true });
   } catch (e) {

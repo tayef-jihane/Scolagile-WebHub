@@ -1,4 +1,4 @@
-// lib/auth.js
+
 import { serialize, parse } from 'cookie';
 
 export function setSessionCookie(res, user) {

@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { getSession } from '../../api/auth'; // ✅ Fix bug 2 : bon chemin
+import { getSession } from '../../api/auth'; 
 
 export default function GeolocPage({ user: initialUser }) {
   const [user, setUser] = useState(initialUser);
   const [etudiants, setEtudiants] = useState([]);
-  const [loadingMap, setLoadingMap] = useState(true);   // ✅ Fix bug 1 : état séparé pour le chargement de la liste
-  const [loadingDetect, setLoadingDetect] = useState(false); // ✅ état séparé pour la détection GPS
+  const [loadingMap, setLoadingMap] = useState(true);   
+  const [loadingDetect, setLoadingDetect] = useState(false); 
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -134,7 +134,7 @@ export default function GeolocPage({ user: initialUser }) {
         )}
 
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1.5rem' }}>
-          {/* ✅ Fix bug 1 : disabled sur loadingDetect uniquement, pas sur loadingMap */}
+          
           <button className="btn btn-primary" onClick={detectLocation} disabled={loadingDetect || !user}>
             {loadingDetect ? <span className="loader"></span> : '📍 Obtenir ma position'}
           </button>
@@ -229,7 +229,7 @@ export default function GeolocPage({ user: initialUser }) {
 }
 
 export async function getServerSideProps(ctx) {
-  const user = getSession(ctx.req); // ✅ utilise maintenant lib/auth correctement
+  const user = getSession(ctx.req); 
   if (!user) {
     return { redirect: { destination: '/', permanent: false } };
   }
